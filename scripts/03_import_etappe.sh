@@ -38,6 +38,9 @@ OPTS=(--walk --sidecar --skip-dups --dup-albums
 [[ "$NAME" == *_alben ]] && OPTS+=(--album "Google/{filepath.parent.name}" --split-folder "/")
 [[ "$PROBE" == "--probe" ]] && OPTS+=(--dry-run)
 
+# macOS-Begleitdateien (._*) auf exFAT würden sonst als defekte Bilder importiert
+for o in "${ORDNER[@]}"; do find "$o" -type f -name '._*' -delete 2>/dev/null || true; done
+
 echo "Etappe: $NAME | Ordner: ${#ORDNER[@]} | Datum: $DATUM ${PROBE:+| PROBELAUF}"
 echo "Bericht: $BERICHTE/$NAME.csv"
 # caffeinate hält den Mac wach, solange der Import läuft.

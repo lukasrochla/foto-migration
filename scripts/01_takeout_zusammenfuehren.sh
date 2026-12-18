@@ -17,7 +17,9 @@ LOG="$BASIS/zusammenfuehren_$(date +%Y%m%d_%H%M%S).log"
 
 [[ -d "$ZIEL" ]] || { echo "Zielordner $ZIEL fehlt. Den ersten Teil bitte in 'Takeout' umbenennen."; exit 1; }
 
-zaehle() { find "$1" -type f ! -name '.DS_Store' | wc -l | tr -d ' '; }
+# ._-Dateien (AppleDouble) legt macOS auf exFAT selbst an; sie wandern beim mv mit der
+# eigentlichen Datei mit und enthalten keine Fotodaten. Daher überall ignorieren.
+zaehle() { find "$1" -type f ! -name '.DS_Store' ! -name '._*' | wc -l | tr -d ' '; }
 
 TEILE=()
 while IFS= read -r -d '' d; do
@@ -34,7 +36,7 @@ printf 'Teile: %s\n' "${TEILE[@]}"
 echo "Dateien gesamt vorher: $VORHER"
 echo "Modus: $MODUS  (Log: $LOG)"
 
-KONFLIKTE=0; GLEICH=0; VERSCHOBEN=0
+KONFLIKTE=0; GLEICH=0; VERSCHOBEN=0; FEHLER=0
 for t in "${TEILE[@]}"; do
   n=$(basename "$t" | tr -cd '0-9'); n="${n:-x}"
   while IFS= read -r -d '' f; do
@@ -55,17 +57,22 @@ for t in "${TEILE[@]}"; do
     fi
     if [[ "$MODUS" == "--ausfuehren" ]]; then
       mkdir -p "$(dirname "$ziel")"
-      mv -n "$f" "$ziel"
+      if ! mv -n "$f" "$ziel" 2>>"$LOG"; then
+        FEHLER=$((FEHLER+1)); echo "FEHLER  $rel" >>"$LOG"; continue
+      fi
     fi
     VERSCHOBEN=$((VERSCHOBEN+1))
-  done < <(find "$t" -type f ! -name '.DS_Store' -print0)
+  done < <(find "$t" -type f ! -name '.DS_Store' ! -name '._*' -print0)
 done
 
-echo "Zu verschieben: $VERSCHOBEN | identisch (entfällt): $GLEICH | Namenskonflikte: $KONFLIKTE"
+echo "Zu verschieben: $VERSCHOBEN | identisch (entfällt): $GLEICH | Namenskonflikte: $KONFLIKTE | Fehler: $FEHLER"
 if [[ "$MODUS" == "--ausfuehren" ]]; then
   NACHHER=$(zaehle "$ZIEL")
   echo "Dateien im Ziel nachher: $NACHHER (erwartet: $((VORHER - GLEICH)))"
+  # ._-Begleitdateien entfernen (keine Fotodaten) und leere Ordner der Teile aufräumen
+  find "$ZIEL" "${TEILE[@]}" -type f -name '._*' -delete 2>/dev/null || true
   for t in "${TEILE[@]}"; do find "$t" -type d -empty -delete 2>/dev/null || true; done
+  for t in "${TEILE[@]}"; do [[ -d "$t" ]] && echo "Rest in $t: $(zaehle "$t") Dateien (siehe Log)"; done
   [[ "$NACHHER" -eq $((VORHER - GLEICH)) ]] && echo "OK: Bilanz stimmt." || echo "ACHTUNG: Bilanz stimmt nicht, Log prüfen."
 else
   echo "Probelauf. Zum Ausführen: $0 \"$BASIS\" --ausfuehren"

@@ -53,7 +53,7 @@ def main() -> None:
     gf = google_fotos_ordner(a.takeout)
     zeilen = []
     for ordner in sorted(p for p in gf.iterdir() if p.is_dir()):
-        dateien = [p for p in ordner.rglob("*") if p.is_file()]
+        dateien = [p for p in ordner.rglob("*") if p.is_file() and not p.name.startswith("._")]
         medien = [p for p in dateien if p.suffix.lower() in MEDIEN]
         jsons = {p.name for p in dateien if p.suffix.lower() == ".json"}
         ohne = sum(1 for m in medien if not hat_json(m, jsons))
