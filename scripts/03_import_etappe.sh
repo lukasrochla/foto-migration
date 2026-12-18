@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Importiert eine Etappe (Liste von Ordnern aus 02_inventar.py) mit osxphotos in die
+# gerade geöffnete Fotos-Mediathek.
+#
+# - exakte Duplikate werden übersprungen (--skip-dups); bei Albumordnern wird das
+#   vorhandene Foto dem Album trotzdem zugeordnet (--dup-albums)
+# - jedes importierte Foto bekommt das Stichwort "aus-google" (für den späteren Abgleich)
+# - Google-Alben landen im Fotos-Ordner "Google"
+# - abbrechen mit Ctrl-C, erneuter Aufruf setzt fort (--resume)
+#
+# Aufruf:
+#   ./03_import_etappe.sh etappen/etappe_01_jahre.txt --probe   # nur anzeigen (dry-run)
+#   ./03_import_etappe.sh etappen/etappe_01_jahre.txt
+#
+# Datumsquelle (nach dem Testlauf festlegen):
+#   DATUM=sidecar  Datum aus Google-JSON (Standard; nötig für Bilder ohne EXIF-Datum)
+#   DATUM=datei    Datum aus der Bilddatei (--sidecar-ignore-date)
+set -euo pipefail
+
+ETAPPE="${1:?Etappen-Datei angeben}"
+PROBE="${2:-}"
+DATUM="${DATUM:-sidecar}"
+NAME="$(basename "$ETAPPE" .txt)"
+BERICHTE="$(dirname "$ETAPPE")/../berichte"
+mkdir -p "$BERICHTE"
+
+command -v osxphotos >/dev/null || { echo "osxphotos fehlt, siehe README (Einrichtung)."; exit 1; }
+
+ORDNER=()
+while IFS= read -r z; do [[ -n "$z" ]] && ORDNER+=("$z"); done <"$ETAPPE"
+[[ ${#ORDNER[@]} -gt 0 ]] || { echo "Etappe ist leer."; exit 1; }
+
+OPTS=(--walk --sidecar --skip-dups --dup-albums
+      --keyword "aus-google" --keyword "{person}"
+      --report "$BERICHTE/$NAME.csv" --append --resume --verbose)
+[[ "$DATUM" == "datei" ]] && OPTS+=(--sidecar-ignore-date)
+# Nur Albumordner werden zu Alben; Jahresordner ("Photos from 2015") nicht.
+[[ "$NAME" == *_alben ]] && OPTS+=(--album "Google/{filepath.parent.name}" --split-folder "/")
+[[ "$PROBE" == "--probe" ]] && OPTS+=(--dry-run)
+
+echo "Etappe: $NAME | Ordner: ${#ORDNER[@]} | Datum: $DATUM ${PROBE:+| PROBELAUF}"
+echo "Bericht: $BERICHTE/$NAME.csv"
+# caffeinate hält den Mac wach, solange der Import läuft.
+caffeinate -i osxphotos import "${ORDNER[@]}" "${OPTS[@]}" 2>&1 | tee -a "$BERICHTE/$NAME.log"
+
+echo
+echo "Fertig. Vor der nächsten Etappe in Fotos warten, bis der iCloud-Upload abgeschlossen ist"
+echo "(Anzeige ganz unten in der Mediathek-Ansicht)."
