@@ -12,8 +12,16 @@ aufgelöst, nicht von Hand und nicht über Apples „Zusammenführen“.
 | 2 | Abgleich Google ↔ iCloud in der Mediathek (Wahrnehmungs-Hash + Datum) | offen |
 | 3 | Regeln anwenden (Alben/Metadaten übertragen, Album „Zu löschen“), Bilanzbericht | offen |
 
-Entscheidungsregel bei Paaren: mehr Pixel gewinnt. Bei gleicher Pixelzahl gewinnt immer die
-iCloud-Version, weil unklar ist, ob Google „Speicherplatz sparen“ genutzt hat.
+Entscheidungsregeln bei Paaren (welche **Datei** bleibt):
+
+1. Mehr Pixel gewinnt.
+2. Bei gleicher Pixelzahl gewinnt die iCloud-Version (unklar, ob Google „Speicherplatz sparen“
+   genutzt hat), **außer** der iCloud-Datei fehlen Kameradaten (Aufnahmedatum/Kameramodell im EXIF)
+   und der Google-Datei nicht. Dann ist Google vermutlich das Original und gewinnt.
+
+Metadaten der Fotos-App (Titel, Beschreibung, Stichwörter, Ort, Datum, Favorit, Alben) werden
+unabhängig davon vom Verlierer auf den Gewinner übertragen. Leere Felder werden ergänzt,
+Widersprüche landen in der Prüfliste. EXIF-Daten in der Datei selbst lassen sich nicht übertragen.
 
 ## Ausgangslage
 
