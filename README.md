@@ -57,7 +57,12 @@ python3 02_inventar.py /Volumes/SSD/Takeout --max-gb 60
 ```
 
 Ergebnis: `/Volumes/SSD/inventar.csv` und `/Volumes/SSD/etappen/etappe_XX_….txt`.
-Die letzte Etappe enthält die Albumordner.
+Die letzte Etappe enthält die Albumordner, davor kommt eine Etappe für den „Gesperrten Ordner“.
+Der Google-Papierkorb wird nicht importiert.
+
+Nach der Gesperrt-Etappe in Fotos das Album **Google → Gesperrter Ordner** öffnen, alles
+auswählen und mit **⌘L ausblenden**. Damit liegen die Fotos im Face-ID-geschützten Album
+„Ausgeblendet“.
 
 ### Testlauf in einer Test-Mediathek (wichtig, vor dem echten Import)
 

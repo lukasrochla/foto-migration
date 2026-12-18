@@ -21,6 +21,10 @@ MEDIEN = {
     ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2",
     ".mp4", ".mov", ".m4v", ".3gp", ".avi", ".mkv", ".mts", ".m2ts", ".mpg", ".wmv",
 }
+# Sonderordner im Takeout: Papierkorb wird nicht importiert, der gesperrte Ordner
+# bekommt eine eigene Etappe (danach in Fotos ausblenden).
+AUSSCHLIESSEN = {"papierkorb", "trash", "bin"}
+GESPERRT = {"gesperrter ordner", "locked folder"}
 JAHR = re.compile(r"^(Photos from|Fotos von|Fotos aus) (\d{4})$", re.I)
 
 
@@ -59,9 +63,12 @@ def main() -> None:
         ohne = sum(1 for m in medien if not hat_json(m, jsons))
         groesse = sum(m.stat().st_size for m in medien)
         m = JAHR.match(ordner.name)
+        n = ordner.name.strip().lower()
+        typ = ("ausgeschlossen" if n in AUSSCHLIESSEN else "gesperrt" if n in GESPERRT
+               else "jahr" if m else "album")
         zeilen.append({
             "ordner": ordner.name,
-            "typ": "jahr" if m else "album",
+            "typ": typ,
             "jahr": m.group(2) if m else "",
             "medien": len(medien),
             "json": len(jsons),
@@ -78,6 +85,8 @@ def main() -> None:
 
     jahre = sorted((z for z in zeilen if z["typ"] == "jahr"), key=lambda z: z["jahr"])
     alben = [z for z in zeilen if z["typ"] == "album"]
+    gesperrt = [z for z in zeilen if z["typ"] == "gesperrt"]
+    ausgeschlossen = [z for z in zeilen if z["typ"] == "ausgeschlossen"]
     etappen, aktuell, summe = [], [], 0.0
     for z in jahre:
         if aktuell and summe + z["gb"] > a.max_gb:
@@ -87,6 +96,8 @@ def main() -> None:
         summe += z["gb"]
     if aktuell:
         etappen.append(aktuell)
+    if gesperrt:
+        etappen.append(gesperrt)
     if alben:
         etappen.append(alben)
 
@@ -95,15 +106,18 @@ def main() -> None:
     for alt in ed.glob("etappe_*.txt"):
         alt.unlink()
     for i, e in enumerate(etappen, 1):
-        art = "alben" if e[0]["typ"] == "album" else "jahre"
+        art = {"album": "alben", "gesperrt": "gesperrt"}.get(e[0]["typ"], "jahre")
         (ed / f"etappe_{i:02d}_{art}.txt").write_text("\n".join(z["pfad"] for z in e) + "\n", encoding="utf-8")
 
-    print(f"{'Ordner':40} {'Medien':>7} {'ohne JSON':>9} {'GB':>8}")
+    print(f"{'Ordner':40} {'Typ':>14} {'Medien':>7} {'ohne JSON':>9} {'GB':>8}")
     for z in zeilen:
-        print(f"{z['ordner'][:40]:40} {z['medien']:>7} {z['ohne_json']:>9} {z['gb']:>8.2f}")
-    print(f"\nGesamt: {sum(z['medien'] for z in zeilen)} Medien, "
-          f"{sum(z['gb'] for z in zeilen):.1f} GB, "
-          f"{sum(z['ohne_json'] for z in zeilen)} ohne erkennbare JSON")
+        print(f"{z['ordner'][:40]:40} {z['typ']:>14} {z['medien']:>7} {z['ohne_json']:>9} {z['gb']:>8.2f}")
+    imp = [z for z in zeilen if z["typ"] != "ausgeschlossen"]
+    print(f"\nGesamt (zu importieren): {sum(z['medien'] for z in imp)} Medien, "
+          f"{sum(z['gb'] for z in imp):.1f} GB, "
+          f"{sum(z['ohne_json'] for z in imp)} ohne erkennbare JSON")
+    for z in ausgeschlossen:
+        print(f"Nicht importiert: {z['ordner']} ({z['medien']} Medien)")
     print(f"\n{len(etappen)} Etappen in {ed}:")
     for i, e in enumerate(etappen, 1):
         print(f"  {i:02d}: {sum(z['gb'] for z in e):6.1f} GB  "

@@ -36,6 +36,8 @@ OPTS=(--walk --sidecar --skip-dups --dup-albums
 [[ "$DATUM" == "datei" ]] && OPTS+=(--sidecar-ignore-date)
 # Nur Albumordner werden zu Alben; Jahresordner ("Photos from 2015") nicht.
 [[ "$NAME" == *_alben ]] && OPTS+=(--album "Google/{filepath.parent.name}" --split-folder "/")
+# Gesperrter Ordner: eigenes Album, danach in Fotos alles auswählen und ausblenden (⌘L)
+[[ "$NAME" == *_gesperrt ]] && OPTS+=(--album "Google/Gesperrter Ordner" --split-folder "/")
 [[ "$PROBE" == "--probe" ]] && OPTS+=(--dry-run)
 
 # macOS-Begleitdateien (._*) auf exFAT würden sonst als defekte Bilder importiert
