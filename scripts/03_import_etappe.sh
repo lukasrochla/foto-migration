@@ -30,14 +30,15 @@ ORDNER=()
 while IFS= read -r z; do [[ -n "$z" ]] && ORDNER+=("$z"); done <"$ETAPPE"
 [[ ${#ORDNER[@]} -gt 0 ]] || { echo "Etappe ist leer."; exit 1; }
 
-OPTS=(--walk --sidecar --skip-dups --dup-albums
+OPTS=(--walk --sidecar --skip-dups
       --keyword "aus-google" --keyword "{person}"
       --report "$BERICHTE/$NAME.csv" --append --resume --verbose)
 [[ "$DATUM" == "datei" ]] && OPTS+=(--sidecar-ignore-date)
 # Nur Albumordner werden zu Alben; Jahresordner ("Photos from 2015") nicht.
-[[ "$NAME" == *_alben ]] && OPTS+=(--album "Google/{filepath.parent.name}" --split-folder "/")
+# --dup-albums (vorhandenes Duplikat trotzdem dem Album zuordnen) geht nur zusammen mit --album
+[[ "$NAME" == *_alben ]] && OPTS+=(--album "Google/{filepath.parent.name}" --split-folder "/" --dup-albums)
 # Gesperrter Ordner: eigenes Album, danach in Fotos alles auswählen und ausblenden (⌘L)
-[[ "$NAME" == *_gesperrt ]] && OPTS+=(--album "Google/Gesperrter Ordner" --split-folder "/")
+[[ "$NAME" == *_gesperrt ]] && OPTS+=(--album "Google/Gesperrter Ordner" --split-folder "/" --dup-albums)
 [[ "$PROBE" == "--probe" ]] && OPTS+=(--dry-run)
 
 # macOS-Begleitdateien (._*) auf exFAT würden sonst als defekte Bilder importiert
