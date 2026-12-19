@@ -12,6 +12,9 @@
 #   ./03_import_etappe.sh etappen/etappe_01_jahre.txt --probe   # nur anzeigen (dry-run)
 #   ./03_import_etappe.sh etappen/etappe_01_jahre.txt
 #
+# Mediathek: LIBRARY=<Pfad>.photoslibrary setzen, wenn osxphotos sie nicht selbst findet
+#   (muss die gerade in Fotos geöffnete Mediathek sein).
+#
 # Datumsquelle (nach dem Testlauf festlegen):
 #   DATUM=sidecar  Datum aus Google-JSON (Standard; nötig für Bilder ohne EXIF-Datum)
 #   DATUM=datei    Datum aus der Bilddatei (--sidecar-ignore-date)
@@ -34,6 +37,12 @@ OPTS=(--walk --sidecar --skip-dups
       --keyword "aus-google" --keyword "{person}"
       --report "$BERICHTE/$NAME.csv" --append --resume --verbose)
 [[ "$DATUM" == "datei" ]] && OPTS+=(--sidecar-ignore-date)
+# Pfad zur Mediathek, die gerade in Fotos geöffnet ist (für den Testlauf nötig), z. B.
+#   LIBRARY=~/Pictures/Test.photoslibrary ./03_import_etappe.sh ...
+if [[ -n "${LIBRARY:-}" ]]; then
+  [[ -d "$LIBRARY" ]] || { echo "Mediathek $LIBRARY nicht gefunden."; exit 1; }
+  OPTS+=(--library "$LIBRARY")
+fi
 # Nur Albumordner werden zu Alben; Jahresordner ("Photos from 2015") nicht.
 # --dup-albums (vorhandenes Duplikat trotzdem dem Album zuordnen) geht nur zusammen mit --album
 [[ "$NAME" == *_alben ]] && OPTS+=(--album "Google/{filepath.parent.name}" --split-folder "/" --dup-albums)
@@ -44,7 +53,7 @@ OPTS=(--walk --sidecar --skip-dups
 # macOS-Begleitdateien (._*) auf exFAT würden sonst als defekte Bilder importiert
 for o in "${ORDNER[@]}"; do find "$o" -type f -name '._*' -delete 2>/dev/null || true; done
 
-echo "Etappe: $NAME | Ordner: ${#ORDNER[@]} | Datum: $DATUM ${PROBE:+| PROBELAUF}"
+echo "Etappe: $NAME | Ordner: ${#ORDNER[@]} | Datum: $DATUM | Mediathek: ${LIBRARY:-automatisch} ${PROBE:+| PROBELAUF}"
 echo "Bericht: $BERICHTE/$NAME.csv"
 # caffeinate hält den Mac wach, solange der Import läuft.
 caffeinate -i osxphotos import "${ORDNER[@]}" "${OPTS[@]}" 2>&1 | tee -a "$BERICHTE/$NAME.log"
